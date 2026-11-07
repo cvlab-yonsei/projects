@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Global Context Guidance for Diffusion Large Language Models</title>
+  <meta name="author" content="CV-lab">
+
+  <link href="./css/bootstrap.min.css" rel="stylesheet">
+  <link href="./css/style.css" rel="stylesheet">
+
+  <script>
+  window.MathJax = {tex: {inlineMath: [['$', '$'], ['\\(', '\\)']]}};
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js">
+  </script>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title">
+        <h2>Global Context Guidance for <br> Diffusion Large Language Models</h2>
+        <h3><a href="https://neurips.cc/Conferences/2026">NeurIPS 2026</a></h3>
+      </div>
+
+      <div class="row authors name">
+        <div class="col-sm-6"><a href="https://jeiminjeon.github.io/">Jeimin Jeon</a><sup>1,2</sup></div>
+        <div class="col-sm-6"><a href="https://cvlab.yonsei.ac.kr">Bumsub Ham</a><sup>1</sup></div>
+      </div>
+      <div class="row authors school">
+        <div class="col-sm-6"><sup>1</sup>Yonsei University</div>
+        <div class="col-sm-6"><sup>2</sup>Articron Inc.</div>
+      </div>
+    </div>
+
+    <div class="row teaser">
+      <div class="col-sm-12 image"><img src="images/teaser.png" style="width: 40%;"></div>
+      <div class="col-sm-12 caption">Comparison of GCG with previous guidance methods for diffusion LLMs. Previous methods apply guidance in the logit space, using the difference between the logits of the base and weak models. Since this requires an additional forward pass for the weak model at each denoising step, the inference cost is roughly doubled (&asymp;2&times; FLOPs). GCG instead applies guidance in the feature space, amplifying global-context features in the outputs of global heads. It thus does not require a weak model, and enhances global-context utilization within a single forward pass with a negligible overhead (&asymp;1&times; FLOPs).</div>
+    </div>
+
+    <div class="row abstract">
+      <div class="col-sm-12"><h3>Abstract</h3></div>
+      <div class="col-sm-12 content">Diffusion large language models (LLMs) have recently emerged as a promising alternative to autoregressive LLMs, enabling parallel generation through iterative denoising. Recent guidance methods improve diffusion LLMs by introducing a weak model to guide the prediction of the base model during denoising. However, the influence of the weak model during denoising remains less clear, and computing its prediction requires an additional forward pass at each denoising step. We present in this paper an empirical analysis of how diffusion LLMs use contextual information during denoising. Our analysis reveals that diffusion LLMs rely more heavily on local context while often underutilizing global context. Based on this observation, we introduce Global Context Guidance (GCG), a feature-space guidance method that enhances global-context utilization without constructing an explicit weak model. Extensive experiments on LLaDA-8B, Dream-7B, and LLaDA-1.5 across diverse benchmarks demonstrate that GCG consistently outperforms existing guidance methods, while incurring much lower inference overhead.</div>
+    </div>
+
+    <div class="row approach">
+      <div class="col-sm-12"><h3>Approach</h3></div>
+      <div class="col-sm-12 image"><img src="images/method.png" style="width: 100%;"></div>
+      <div class="col-sm-12 caption">Overview of GCG. For each target block, GCG projects the outputs of global heads onto the local space spanned by the outputs of local heads, and amplifies the residual between the global-head outputs and their projections. Outputs of all other heads are left unchanged.</div>
+      <div class="col-sm-12 content">Using a synthetic infilling benchmark that controls the distance between masked tokens and their supporting evidence, we find that the performance of diffusion LLMs degrades consistently as the evidence becomes more distant, suggesting that they rely more heavily on local context than on global context. We also find that a subset of attention heads attending to distant positions, which we refer to as global heads, plays a critical role in leveraging global context. Based on this, GCG selects global and local heads in each block using the center of mass (COM) of their attention distributions, and chooses target blocks where pruning global heads degrades the performance the most. For each target block $m$, GCG projects the output of each global head $\mathbf{o}^m_{g_l}$ onto the local space $\mathbf{A}^m$, formed by the outputs of local heads, and amplifies the residual between the output and its projection with a guidance scale $s$:
+        $$\tilde{\mathbf{o}}^m_{g_l} = \mathbf{o}^m_{g_l} + s\,\big(\mathbf{o}^m_{g_l} - \mathrm{Proj}_{\mathcal{L}^m}(\mathbf{o}^m_{g_l})\big),$$
+        where $\mathrm{Proj}_{\mathcal{L}^m}$ denotes the projection onto the local space. The residual removes the component of the global-head output aligned with local-head features, and amplifying it thus strengthens features related to global context.</div>
+    </div>
+
+    <div class="row approach">
+      <div class="col-sm-12"><h3>Results</h3></div>
+      <div class="col-sm-12 image"><img src="images/results.png" style="width: 100%;"></div>
+      <div class="col-sm-12 caption">Quantitative comparison with existing guidance methods across models and benchmarks. FLOPs are measured for a single denoising step with a context length of 1K tokens. Bold numbers indicate the best performance within each model.</div>
+      <div class="col-sm-12 content">We compare in this table GCG with existing guidance methods for diffusion LLMs, U-CFG and A-CFG. From the table, we can see that GCG consistently improves the baselines across various models and benchmarks, while the gains of U-CFG and A-CFG are less consistent and they can even degrade the performance on several tasks, such as GSM8K-CoT on LLaDA-8B. U-CFG and A-CFG also double the inference cost, since they require an additional forward pass for the weak model. GCG instead modifies head features within a single forward pass, requiring only a negligible overhead (e.g., 0.003% FLOPs increase for LLaDA-8B). This demonstrates that GCG is both effective and efficient compared to existing guidance methods.</div>
+    </div>
+
+    <div class="row paper">
+      <div class="col-sm-12"><h3>Paper</h3></div>
+      <div class="col-sm-12">
+        <table>
+          <tbody><tr></tr>
+          <tr><td>
+            <div class="paper-image">
+              <!-- TODO: link to arXiv -->
+              <a href=""><img style="box-shadow: 5px 5px 2px #888888; margin: 10px" src="./images/paper_image.png" width="150px"></a>
+            </div>
+          </td>
+          <td></td>
+          <td>
+            J. Jeon and B. Ham<br>
+            <b>Global Context Guidance for Diffusion Large Language Models</b> <br>
+            In <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2026 <br>
+            <!-- TODO: fill in arXiv and code links -->
+            [<a href="">arXiv</a>][<a href="https://github.com/cvlab-yonsei/GCG">Code</a>]
+          </td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row ack">
+      <div class="col-sm-12"><h3>Acknowledgements</h3></div>
+      <div class="col-sm-12">This work was supported by Institute of Information &amp; Communications Technology Planning &amp; Evaluation (IITP) grants funded by the Korea government (MSIT) (No. RS-2022-00143524, Development of Fundamental Technology and Integrated Solution for Next-Generation Automatic Artificial Intelligence System, and No. RS-2026-25519622).</div>
+    </div>
+  </div>
+</body>
+</html>
